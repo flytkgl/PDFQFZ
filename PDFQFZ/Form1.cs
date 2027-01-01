@@ -136,7 +136,7 @@ namespace PDFQFZ
                 fixStr = iniFileHelper.ContentValue(section, "fixStr"); //输出结果前后缀文本
                 if (fixStr.Length == 0) { fixStr = "已盖章"; }          //在这里配置默认值
                 fixStr2 = iniFileHelper.ContentValue(section, "fixStr2"); //加密后缀
-                if (fixStr.Length == 0) { fixStr = "加密"; }            //在这里配置默认值
+                if (fixStr2.Length == 0) { fixStr2 = "加密"; }          //在这里配置默认值
                 fixType = ToIntOrDefault(FixType,0);  //默认值0，不改变原有逻辑
                 signBuiltInPath = iniFileHelper.ContentValue(section, "signBuiltInPath");    //内置证书路径
                 signBuiltInPass = iniFileHelper.ContentValue(section, "signBuiltInPass");    //内置证书密码
