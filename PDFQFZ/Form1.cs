@@ -518,19 +518,11 @@ namespace PDFQFZ
                         {
                             string source = fileInfo.DirectoryName + "\\" + fileInfo.Name;
                             string input = source;
-                            string output = outputPath + "\\" + fileInfo.Name;
+                            //所有模式统一在原文件名后追加「_已盖章」
+                            string output = outputPath + "\\" + Path.GetFileNameWithoutExtension(fileInfo.Name) + "_已盖章" + fileInfo.Extension;
                             if (isSaveSources.Checked == true)
                             {
-                                if (fixType == 1)  //@loquat
-                                {
-                                    output = fileInfo.DirectoryName + "\\" + fixStr + "_" + Path.GetFileNameWithoutExtension(fileInfo.Name)  + fileInfo.Extension;
-                                }
-                                else
-                                {
-                                    output = fileInfo.DirectoryName + "\\" + Path.GetFileNameWithoutExtension(fileInfo.Name) + "_" + fixStr + fileInfo.Extension;
-                                }
-                                    
-
+                                output = fileInfo.DirectoryName + "\\" + Path.GetFileNameWithoutExtension(fileInfo.Name) + "_已盖章" + fileInfo.Extension;
                             }
                             if (checkMultiple.Checked == true && File.Exists(output))
                             {
