@@ -65,6 +65,7 @@ namespace PDFQFZ
         string pdfpassword = "";
         //这里设置的默认值是不是没有意义
         int wjType = 0;     //文件类型 0-目录模式 1-文件模式
+        bool saveSourcesChecked = true; //记住目录模式下「保存在源文件文件夹下」的勾选状态
         int qfzType = 0;    //骑缝章类型
         int yzType = 3;     //印章类型 3-所有页加印章
         int djType = 1;     //叠加类型 1-合并
@@ -165,6 +166,10 @@ namespace PDFQFZ
             comboType.SelectedIndex = wjType;
             isSaveSources.Enabled = (wjType == 0);
             isSaveSources.Checked = (wjType == 0);
+            if (wjType == 0)
+            {
+                saveSourcesChecked = isSaveSources.Checked;
+            }
             comboQfz.SelectedIndex = qfzType;
             comboYz.SelectedIndex = yzType;
             comboDJ.SelectedIndex = djType;
@@ -299,8 +304,8 @@ namespace PDFQFZ
             {
                 wjType = 1;
                 comboType.SelectedIndex = wjType;
-                isSaveSources.Checked = false;
                 isSaveSources.Enabled = false;
+                isSaveSources.Checked = false;
                 pathText.Text = sourcePath;
                 textBCpath.Text = outputPath;
                 dt.Rows.Clear();
@@ -1368,6 +1373,10 @@ namespace PDFQFZ
 
         private void SaveSources(object sender, EventArgs e)
         {
+            if (isSaveSources.Enabled)
+            {
+                saveSourcesChecked = isSaveSources.Checked;
+            }
             if (isSaveSources.Checked == true)
             {
                 textBCpath.Enabled = false;
@@ -1820,13 +1829,14 @@ namespace PDFQFZ
                 label1.Text = "请选择需要盖章的PDF文件所在目录";
                 label2.Text = "请选择PDF盖章后所保存的目录";
                 isSaveSources.Enabled = true;
+                isSaveSources.Checked = saveSourcesChecked;
             }
             else
             {
                 label1.Text = "请选择需要盖章的PDF文件(支持多选)";
                 label2.Text = "请选择PDF盖章后所保存的目录";
-                isSaveSources.Checked = false;
                 isSaveSources.Enabled = false;
+                isSaveSources.Checked = false;
 
             }
         }
