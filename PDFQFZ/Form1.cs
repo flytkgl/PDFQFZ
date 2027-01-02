@@ -113,6 +113,7 @@ namespace PDFQFZ
         //程序加载
         private void Form1_Load(object sender, EventArgs e)
         {
+            bool saveSourcesPreference = (wjType == 0);
             if (File.Exists(strIniFilePath))//读取时先要判读INI文件是否存在
             {
                 IniFileHelper iniFileHelper = new IniFileHelper(strIniFilePath);
@@ -130,6 +131,11 @@ namespace PDFQFZ
                 string Wz = iniFileHelper.ContentValue(section, "wz");//骑缝章位置
                 string Maxfgs = iniFileHelper.ContentValue(section, "maxfgs");//骑缝章最大分割数
                 string YzIndex = iniFileHelper.ContentValue(section, "yzIndex");//选择的印章索引
+                string saveSourcesConfig = iniFileHelper.ContentValue(section, "saveSources");//保存在源文件文件夹下
+                if (bool.TryParse(saveSourcesConfig, out bool parsedSaveSources))
+                {
+                    saveSourcesPreference = parsedSaveSources;
+                }
                 signText = iniFileHelper.ContentValue(section, "signText");//签名
 
                 //@loquat 20250920
@@ -165,11 +171,8 @@ namespace PDFQFZ
             ApplyPreviewPanelLayout(yzType, qfzType);
             comboType.SelectedIndex = wjType;
             isSaveSources.Enabled = (wjType == 0);
-            isSaveSources.Checked = (wjType == 0);
-            if (wjType == 0)
-            {
-                saveSourcesChecked = isSaveSources.Checked;
-            }
+            isSaveSources.Checked = (wjType == 0) && saveSourcesPreference;
+            saveSourcesChecked = saveSourcesPreference;
             comboQfz.SelectedIndex = qfzType;
             comboYz.SelectedIndex = yzType;
             comboDJ.SelectedIndex = djType;
@@ -401,6 +404,7 @@ namespace PDFQFZ
                         IniFileHelper iniFileHelper = new IniFileHelper(strIniFilePath);
                         
                         iniFileHelper.WriteIniString(section, "wjType", wjType.ToString());
+                        iniFileHelper.WriteIniString(section, "saveSources", saveSourcesChecked.ToString());
                         iniFileHelper.WriteIniString(section, "qfzType", qfzType.ToString());
                         iniFileHelper.WriteIniString(section, "yzType", yzType.ToString());
                         iniFileHelper.WriteIniString(section, "djType", djType.ToString());
@@ -2002,6 +2006,13 @@ namespace PDFQFZ
             }
             else
             {
+                if (comboType.SelectedIndex == 0)
+                {
+                    wjType = 1;
+                    comboType.SelectedIndex = wjType;
+                    isSaveSources.Enabled = false;
+                    isSaveSources.Checked = false;
+                }
                 string pdfPaths = "";
 
                 foreach (string filePath in filePaths)
