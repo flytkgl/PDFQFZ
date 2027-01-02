@@ -321,6 +321,8 @@ namespace PDFQFZ
                     comboPDFlist.SelectedIndex = comboPDFlist.Items.Count - 1;
                 }
             }
+            textBCpath.Enabled = !isSaveSources.Checked;
+            OutPath.Enabled = !isSaveSources.Checked;
         }
 
         public static int ToIntOrDefault(string str, int defaultValue = 0)
@@ -1385,10 +1387,6 @@ namespace PDFQFZ
                 {
                     textBCpath.Text = pathText.Text;
                 }
-                else if (comboType.SelectedIndex == 1 && pathText.Text != "")
-                {
-                    textBCpath.Text = System.IO.Path.GetDirectoryName(pathText.Text);
-                }
             }
             else
             {
@@ -1397,10 +1395,6 @@ namespace PDFQFZ
                 if (comboType.SelectedIndex == 0 && pathText.Text != "")
                 {
                     textBCpath.Text = pathText.Text +"\\已盖章"; ;
-                }
-                else if (comboType.SelectedIndex == 1 && pathText.Text != "")
-                {
-                    textBCpath.Text = System.IO.Path.GetDirectoryName(pathText.Text) + "\\已盖章";
                 }
             }
 
