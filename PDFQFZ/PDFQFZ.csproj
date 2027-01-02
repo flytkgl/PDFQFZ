@@ -75,8 +75,8 @@
     <StartupObject>PDFQFZ.Program</StartupObject>
   </PropertyGroup>
   <ItemGroup>
-    <Reference Include="O2S.Components.PDFRender4NET.Win">
-      <HintPath>..\..\..\..\..\Downloads\O2S.Components.PDFRender4NET.Win.dll</HintPath>
+    <Reference Include="O2S.Components.PDFRender4NET">
+      <HintPath>..\..\..\..\..\Downloads\O2S.Components.PDFRender4NET.dll</HintPath>
     </Reference>
     <Reference Include="System" />
     <Reference Include="System.Data" />
