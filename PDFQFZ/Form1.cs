@@ -66,7 +66,7 @@ namespace PDFQFZ
         //这里设置的默认值是不是没有意义
         int wjType = 0;     //文件类型 0-目录模式 1-文件模式
         int qfzType = 0;    //骑缝章类型
-        int yzType = 0;     //印章类型
+        int yzType = 3;     //印章类型 3-所有页加印章
         int djType = 0;     //叠加类型
         int qmType = 0;     //签名类型
         int wzType = 3;     //骑缝章位置类型
@@ -145,7 +145,7 @@ namespace PDFQFZ
 
                 wjType = ToIntOrDefault(WjType, 0);
                 qfzType = ToIntOrDefault(QfzType, 0);
-                yzType = ToIntOrDefault(YzType, 0);
+                yzType = ToIntOrDefault(YzType, 3);
                 djType = ToIntOrDefault(DjType, 0);
                 qmType = ToIntOrDefault(QmType, 0);  //默认值还是0
                 wzType = ToIntOrDefault(WzType, 3);
