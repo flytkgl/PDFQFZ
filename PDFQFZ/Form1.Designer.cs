@@ -744,7 +744,7 @@ namespace PDFQFZ
             this.KeyPreview = true;
             this.MaximizeBox = false;
             this.Name = "Form1";
-            this.Text = "PDF加盖骑缝章(v1.33 AI加强版)";
+            this.Text = "PDF加盖骑缝章(v1.4.0 AI加强版)";
             this.Load += new System.EventHandler(this.Form1_Load);
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox2)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox1)).EndInit();

@@ -64,10 +64,11 @@ namespace PDFQFZ
         string password = "";
         string pdfpassword = "";
         //这里设置的默认值是不是没有意义
-        int wjType = 1;     //文件类型 文件/目录
+        int wjType = 0;     //文件类型 0-目录模式 1-文件模式
+        bool saveSourcesChecked = true; //记住目录模式下「保存在源文件文件夹下」的勾选状态
         int qfzType = 0;    //骑缝章类型
-        int yzType = 0;     //印章类型
-        int djType = 0;     //叠加类型
+        int yzType = 3;     //印章类型 3-所有页加印章
+        int djType = 1;     //叠加类型 1-合并
         int qmType = 0;     //签名类型
         int wzType = 3;     //骑缝章位置类型
         int yzIndex = -1;   //选择的印章索引
@@ -112,6 +113,9 @@ namespace PDFQFZ
         //程序加载
         private void Form1_Load(object sender, EventArgs e)
         {
+            bool saveSourcesPreference = (wjType == 0);
+            string sourceDirConfig = "";
+            string outputDirConfig = "";
             if (File.Exists(strIniFilePath))//读取时先要判读INI文件是否存在
             {
                 IniFileHelper iniFileHelper = new IniFileHelper(strIniFilePath);
@@ -129,6 +133,13 @@ namespace PDFQFZ
                 string Wz = iniFileHelper.ContentValue(section, "wz");//骑缝章位置
                 string Maxfgs = iniFileHelper.ContentValue(section, "maxfgs");//骑缝章最大分割数
                 string YzIndex = iniFileHelper.ContentValue(section, "yzIndex");//选择的印章索引
+                string saveSourcesConfig = iniFileHelper.ContentValue(section, "saveSources");//保存在源文件文件夹下
+                if (bool.TryParse(saveSourcesConfig, out bool parsedSaveSources))
+                {
+                    saveSourcesPreference = parsedSaveSources;
+                }
+                sourceDirConfig = iniFileHelper.ContentValue(section, "sourceDir");//上次选择的源文件夹
+                outputDirConfig = iniFileHelper.ContentValue(section, "outputDir");//上次选择的保存文件夹
                 signText = iniFileHelper.ContentValue(section, "signText");//签名
 
                 //@loquat 20250920
@@ -136,17 +147,17 @@ namespace PDFQFZ
                 fixStr = iniFileHelper.ContentValue(section, "fixStr"); //输出结果前后缀文本
                 if (fixStr.Length == 0) { fixStr = "已盖章"; }          //在这里配置默认值
                 fixStr2 = iniFileHelper.ContentValue(section, "fixStr2"); //加密后缀
-                if (fixStr.Length == 0) { fixStr = "加密"; }            //在这里配置默认值
+                if (fixStr2.Length == 0) { fixStr2 = "加密"; }          //在这里配置默认值
                 fixType = ToIntOrDefault(FixType,0);  //默认值0，不改变原有逻辑
                 signBuiltInPath = iniFileHelper.ContentValue(section, "signBuiltInPath");    //内置证书路径
                 signBuiltInPass = iniFileHelper.ContentValue(section, "signBuiltInPass");    //内置证书密码
                 signCustomPath = iniFileHelper.ContentValue(section, "signCustomPath");      //自定义证书路径
                 signCustomPass = iniFileHelper.ContentValue(section, "signCustomPass");      //自定义证书密码
 
-                wjType = ToIntOrDefault(WjType,1);
+                wjType = ToIntOrDefault(WjType, 0);
                 qfzType = ToIntOrDefault(QfzType, 0);
-                yzType = ToIntOrDefault(YzType, 0);
-                djType = ToIntOrDefault(DjType, 0);
+                yzType = ToIntOrDefault(YzType, 3);
+                djType = ToIntOrDefault(DjType, 1);
                 qmType = ToIntOrDefault(QmType, 0);  //默认值还是0
                 wzType = ToIntOrDefault(WzType, 3);
                 qbflag = ToIntOrDefault(Qbflag, 0);
@@ -163,6 +174,9 @@ namespace PDFQFZ
             expandedClientWidth = this.ClientSize.Width + 517;
             ApplyPreviewPanelLayout(yzType, qfzType);
             comboType.SelectedIndex = wjType;
+            isSaveSources.Enabled = (wjType == 0);
+            isSaveSources.Checked = (wjType == 0) && saveSourcesPreference;
+            saveSourcesChecked = saveSourcesPreference;
             comboQfz.SelectedIndex = qfzType;
             comboYz.SelectedIndex = yzType;
             comboDJ.SelectedIndex = djType;
@@ -293,11 +307,12 @@ namespace PDFQFZ
             dtPos.Columns.Add("Page", typeof(int));
             dtPos.Columns.Add("X", typeof(float));
             dtPos.Columns.Add("Y", typeof(float));
-            isSaveSources.Enabled = false;
             if (sourcePath != "")
             {
                 wjType = 1;
                 comboType.SelectedIndex = wjType;
+                isSaveSources.Enabled = false;
+                isSaveSources.Checked = false;
                 pathText.Text = sourcePath;
                 textBCpath.Text = outputPath;
                 dt.Rows.Clear();
@@ -313,6 +328,39 @@ namespace PDFQFZ
                     comboPDFlist.SelectedIndex = comboPDFlist.Items.Count - 1;
                 }
             }
+            textBCpath.Enabled = !isSaveSources.Checked;
+            OutPath.Enabled = !isSaveSources.Checked;
+            if (wjType == 0)
+            {
+                if (Directory.Exists(sourceDirConfig))
+                {
+                    pathText.Text = sourceDirConfig;
+                    dt.Rows.Clear();
+                    dt.Rows.Add(new object[] { "", "" });
+                    foreach (var fileInfo in new DirectoryInfo(sourceDirConfig).GetFiles("*.pdf", SearchOption.AllDirectories))
+                    {
+                        dt.Rows.Add(new object[] { fileInfo.Name, fileInfo.FullName });
+                    }
+                }
+                if (isSaveSources.Checked)
+                {
+                    textBCpath.Text = pathText.Text;
+                }
+                else if (Directory.Exists(outputDirConfig))
+                {
+                    textBCpath.Text = outputDirConfig;
+                }
+            }
+        }
+
+        private void RememberFolders(string sourceDir, string outputDir)
+        {
+            IniFileHelper iniFileHelper = new IniFileHelper(strIniFilePath);
+            if (comboType.SelectedIndex == 0)
+            {
+                iniFileHelper.WriteIniString("config", "sourceDir", sourceDir ?? "");
+            }
+            iniFileHelper.WriteIniString("config", "outputDir", outputDir ?? "");
         }
 
         public static int ToIntOrDefault(string str, int defaultValue = 0)
@@ -391,6 +439,8 @@ namespace PDFQFZ
                         IniFileHelper iniFileHelper = new IniFileHelper(strIniFilePath);
                         
                         iniFileHelper.WriteIniString(section, "wjType", wjType.ToString());
+                        iniFileHelper.WriteIniString(section, "saveSources", saveSourcesChecked.ToString());
+                        RememberFolders(sourcePath, outputPath);
                         iniFileHelper.WriteIniString(section, "qfzType", qfzType.ToString());
                         iniFileHelper.WriteIniString(section, "yzType", yzType.ToString());
                         iniFileHelper.WriteIniString(section, "djType", djType.ToString());
@@ -506,28 +556,20 @@ namespace PDFQFZ
                     var fileInfos = dir.GetFiles("*.pdf",SearchOption.AllDirectories);
                     foreach (var fileInfo in fileInfos)
                     {
-                        if (fileInfo.DirectoryName == outputPath)
+                        if (isSaveSources.Checked == false && fileInfo.DirectoryName == outputPath)
                         {
-                            //如果源文件目录跟输出目录一样,则不处理
+                            //保存到独立输出目录时，跳过输出目录内已有的文件
                             continue;
                         }
                         if (fileInfo.Extension == ".pdf")
                         {
                             string source = fileInfo.DirectoryName + "\\" + fileInfo.Name;
                             string input = source;
-                            string output = outputPath + "\\" + fileInfo.Name;
+                            //所有模式统一在原文件名后追加「_已盖章」
+                            string output = outputPath + "\\" + Path.GetFileNameWithoutExtension(fileInfo.Name) + "_已盖章" + fileInfo.Extension;
                             if (isSaveSources.Checked == true)
                             {
-                                if (fixType == 1)  //@loquat
-                                {
-                                    output = fileInfo.DirectoryName + "\\" + fixStr + "_" + Path.GetFileNameWithoutExtension(fileInfo.Name)  + fileInfo.Extension;
-                                }
-                                else
-                                {
-                                    output = fileInfo.DirectoryName + "\\" + Path.GetFileNameWithoutExtension(fileInfo.Name) + "_" + fixStr + fileInfo.Extension;
-                                }
-                                    
-
+                                output = fileInfo.DirectoryName + "\\" + Path.GetFileNameWithoutExtension(fileInfo.Name) + "_已盖章" + fileInfo.Extension;
                             }
                             if (checkMultiple.Checked == true && File.Exists(output))
                             {
@@ -581,20 +623,8 @@ namespace PDFQFZ
                     foreach (string file in fileArray)
                     {
                         string filename = Path.GetFileName(file);//文件名
-                        string output = outputPath + "\\" + filename;//输出文件的绝对路径
-                        if (outputPath == Path.GetDirectoryName(file))
-                        {   
-                            //@loquat
-                            if (fixType == 1)
-                            {
-                                output = outputPath + "\\" + fixStr + "_" + Path.GetFileNameWithoutExtension(file) + ".pdf";//如果跟源文件在同一个目录需要重命名
-                            }
-                            else
-                            {
-                                output = outputPath + "\\" + Path.GetFileNameWithoutExtension(file) + "_" + fixStr  + ".pdf";//如果跟源文件在同一个目录需要重命名
-                            } 
-                                
-                        }
+                        //文件模式统一追加「_已盖章」，避免输出与源文件重名或互相覆盖
+                        string output = outputPath + "\\" + Path.GetFileNameWithoutExtension(file) + "_已盖章.pdf";
                         string source = file;
                         string input = source;
                         if (checkMultiple.Checked == true && File.Exists(output))
@@ -615,16 +645,8 @@ namespace PDFQFZ
                             }
                             if (pdfpassword != "")
                             {
-                                string jmoutput;
-                                if (fixType == 1)
-                                {
-                                    jmoutput = outputPath + "\\" + fixStr + "_" + Path.GetFileNameWithoutExtension(file) + "_" + fixStr2 + ".pdf";
-                                }
-                                else
-                                {
-                                    jmoutput = outputPath + "\\" + Path.GetFileNameWithoutExtension(file) + "_" + fixStr + "_" + fixStr2 + ".pdf";
-                                }
-                                    
+                                //加密文件沿用「_已盖章」文件的基名
+                                string jmoutput = outputPath + "\\" + Path.GetFileNameWithoutExtension(output) + "_" + fixStr2 + ".pdf";
                                 EncryptPDF(output, jmoutput, pdfpassword);
                             }
                         }
@@ -1393,6 +1415,10 @@ namespace PDFQFZ
 
         private void SaveSources(object sender, EventArgs e)
         {
+            if (isSaveSources.Enabled)
+            {
+                saveSourcesChecked = isSaveSources.Checked;
+            }
             if (isSaveSources.Checked == true)
             {
                 textBCpath.Enabled = false;
@@ -1400,10 +1426,6 @@ namespace PDFQFZ
                 if (comboType.SelectedIndex == 0 && pathText.Text != "")
                 {
                     textBCpath.Text = pathText.Text;
-                }
-                else if (comboType.SelectedIndex == 1 && pathText.Text != "")
-                {
-                    textBCpath.Text = System.IO.Path.GetDirectoryName(pathText.Text);
                 }
             }
             else
@@ -1413,10 +1435,6 @@ namespace PDFQFZ
                 if (comboType.SelectedIndex == 0 && pathText.Text != "")
                 {
                     textBCpath.Text = pathText.Text +"\\已盖章"; ;
-                }
-                else if (comboType.SelectedIndex == 1 && pathText.Text != "")
-                {
-                    textBCpath.Text = System.IO.Path.GetDirectoryName(pathText.Text) + "\\已盖章";
                 }
             }
 
@@ -1546,15 +1564,20 @@ namespace PDFQFZ
                 {
                     FolderSelectDialog fsd = new FolderSelectDialog();
                     fsd.Title = "请选择pdf所在的文件夹";
-                    fsd.InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
+                    fsd.InitialDirectory = Directory.Exists(pathText.Text) ? pathText.Text : Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
                     if (fsd.ShowDialog(this.Handle))
                     {
                         pathText.Text = fsd.FileName;
                         pathDir = fsd.FileName;
-                        if (textBCpath.Text == "")
+                        if (isSaveSources.Checked)
+                        {
+                            textBCpath.Text = pathText.Text;
+                        }
+                        else if (textBCpath.Text == "")
                         {
                             textBCpath.Text = fsd.FileName + "\\已盖章";
                         }
+                        RememberFolders(pathText.Text, textBCpath.Text);
                         dt.Rows.Clear();
                         dt.Rows.Add(new object[] { "", "" });
                         DirectoryInfo dir = new DirectoryInfo(pathText.Text);
@@ -1593,14 +1616,20 @@ namespace PDFQFZ
                 else
                 {
                     FolderBrowserDialog fbd = new FolderBrowserDialog();
+                    fbd.SelectedPath = Directory.Exists(pathText.Text) ? pathText.Text : Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
                     if (fbd.ShowDialog() == DialogResult.OK)
                     {
                         pathText.Text = fbd.SelectedPath;
                         pathDir = fbd.SelectedPath;
-                        if (textBCpath.Text == "")
+                        if (isSaveSources.Checked)
+                        {
+                            textBCpath.Text = pathText.Text;
+                        }
+                        else if (textBCpath.Text == "")
                         {
                             textBCpath.Text = fbd.SelectedPath + "\\已盖章";
                         }
+                        RememberFolders(pathText.Text, textBCpath.Text);
                         dt.Rows.Clear();
                         dt.Rows.Add(new object[] { "", "" });
                         DirectoryInfo dir = new DirectoryInfo(pathText.Text);
@@ -1723,8 +1752,7 @@ namespace PDFQFZ
                 fsd.Title = "请选择保存的文件夹";
                 if (string.IsNullOrWhiteSpace(pathText.Text.Trim()))
                 {
-                    string desktopPath = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
-                    fsd.InitialDirectory = desktopPath;
+                    fsd.InitialDirectory = Directory.Exists(textBCpath.Text) ? textBCpath.Text : Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
                 }
                 else
                 {
@@ -1733,14 +1761,24 @@ namespace PDFQFZ
                 if (fsd.ShowDialog(this.Handle))
                 {
                     textBCpath.Text = fsd.FileName;
+                    RememberFolders(pathText.Text, textBCpath.Text);
                 }
             }
             else
             {
                 FolderBrowserDialog fbd = new FolderBrowserDialog();
+                if (string.IsNullOrWhiteSpace(pathText.Text.Trim()))
+                {
+                    fbd.SelectedPath = Directory.Exists(textBCpath.Text) ? textBCpath.Text : Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
+                }
+                else
+                {
+                    fbd.SelectedPath = pathText.Text;
+                }
                 if (fbd.ShowDialog() == DialogResult.OK)
                 {
                     textBCpath.Text = fbd.SelectedPath;
+                    RememberFolders(pathText.Text, textBCpath.Text);
                 }
             }
         }
@@ -1837,12 +1875,14 @@ namespace PDFQFZ
                 label1.Text = "请选择需要盖章的PDF文件所在目录";
                 label2.Text = "请选择PDF盖章后所保存的目录";
                 isSaveSources.Enabled = true;
+                isSaveSources.Checked = saveSourcesChecked;
             }
             else
             {
                 label1.Text = "请选择需要盖章的PDF文件(支持多选)";
                 label2.Text = "请选择PDF盖章后所保存的目录";
                 isSaveSources.Enabled = false;
+                isSaveSources.Checked = false;
 
             }
         }
@@ -1999,7 +2039,8 @@ namespace PDFQFZ
             if (Directory.Exists(filePaths[0])&&comboType.SelectedIndex==0)
             {
                 this.pathText.Text = filePaths[0];
-                this.textBCpath.Text = filePaths[0] + "\\已盖章";
+                this.textBCpath.Text = isSaveSources.Checked ? filePaths[0] : filePaths[0] + "\\已盖章";
+                RememberFolders(pathText.Text, textBCpath.Text);
                 dt.Rows.Clear();
                 dt.Rows.Add(new object[] { "", "" });
                 DirectoryInfo dir = new DirectoryInfo(pathText.Text);
@@ -2014,6 +2055,13 @@ namespace PDFQFZ
             }
             else
             {
+                if (comboType.SelectedIndex == 0)
+                {
+                    wjType = 1;
+                    comboType.SelectedIndex = wjType;
+                    isSaveSources.Enabled = false;
+                    isSaveSources.Checked = false;
+                }
                 string pdfPaths = "";
 
                 foreach (string filePath in filePaths)
